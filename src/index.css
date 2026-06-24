@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+:root{
+ --primary:#2A9D8F;
+ --secondary:#E9C46A;
+ --accent:#F4A261;
+ --danger:#E76F51;
+ --dark:#264653;
+}
