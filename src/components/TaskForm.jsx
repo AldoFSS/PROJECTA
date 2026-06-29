@@ -1,74 +1,71 @@
 import { useState } from "react"
 
-function TaskForm({addTask}) {
+function TaskForm({ addTask, projects }) {
 
-const [taskName,setTaskName]=useState("")
-const [priority,setPriority]=useState("Medium")
+    const [taskName, setTaskName] = useState("")
+    const [priority, setPriority] = useState("Medium")
+    const [projectId, setProjectId] = useState(projects?.[0]?.id || "")
 
-const handleSubmit=(e)=>{
+    const handleSubmit = (e) => {
+        e.preventDefault()
 
-e.preventDefault()
+        if (taskName.trim() === "") return
+        if (!projectId) return
 
-if(taskName.trim()==="") return
+        addTask({
+            id: Date.now(),
+            name: taskName,
+            priority,
+            projectId: Number(projectId)
+        })
 
-addTask({
+        setTaskName("")
+        setPriority("Medium")
+    }
 
-id:Date.now(),
-name:taskName,
-priority
+    return (
+        <form
+            onSubmit={handleSubmit}
+            className="bg-white p-6 rounded-2xl shadow-lg"
+        >
+            <h2 className="text-xl font-bold mb-5">Nueva tarea</h2>
 
-})
+            <input
+                type="text"
+                placeholder="Nombre de tarea"
+                value={taskName}
+                onChange={(e) => setTaskName(e.target.value)}
+                className="w-full border p-3 rounded-xl mb-4"
+            />
 
-setTaskName("")
-setPriority("Medium")
+            <select
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+                className="w-full border p-3 rounded-xl mb-4"
+            >
+                <option value="">Selecciona un proyecto</option>
+                {projects?.map(project => (
+                    <option key={project.id} value={project.id}>
+                        {project.name}
+                    </option>
+                ))}
+            </select>
 
-}
+            <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                className="w-full border p-3 rounded-xl mb-4"
+            >
+                <option>High</option>
+                <option>Medium</option>
+                <option>Low</option>
+            </select>
 
-return(
-
-<form
-onSubmit={handleSubmit}
-className="bg-white p-6 rounded-2xl shadow-lg"
->
-
-<h2 className="text-xl font-bold mb-5">
-
-Nueva tarea
-
-</h2>
-
-<input
-type="text"
-placeholder="Nombre de tarea"
-value={taskName}
-onChange={(e)=>setTaskName(e.target.value)}
-className="w-full border p-3 rounded-xl mb-4"
-/>
-
-<select
-value={priority}
-onChange={(e)=>setPriority(e.target.value)}
-className="w-full border p-3 rounded-xl mb-4"
->
-
-<option>High</option>
-<option>Medium</option>
-<option>Low</option>
-
-</select>
-
-<button
-className="bg-[#2A9D8F] text-white px-5 py-3 rounded-xl w-full"
->
-
-Agregar tarea
-
-</button>
-
-</form>
-
-)
-
+            <button className="bg-[#2A9D8F] text-white px-5 py-3 rounded-xl w-full">
+                Agregar tarea
+            </button>
+        </form>
+    )
 }
 
 export default TaskForm
