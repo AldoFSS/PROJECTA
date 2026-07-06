@@ -1,108 +1,99 @@
 import { useState } from "react"
+import { useProject } from "../services/ProjectContext"
 
-function Knowledge(){
+function Knowledge() {
+    const { projects, tasks } = useProject()
+    const [documentation, setDocumentation] = useState("")
+    const [loading, setLoading] = useState(false)
 
-const [documentation,setDocumentation]=useState("")
+    const generateDocumentation = async () => {
+        setLoading(true)
+        setDocumentation("")
 
-const generateDocumentation=()=>{
+        const tecnologias = [...new Set(
+            projects.flatMap(p => p.tech.split(",").map(t => t.trim()))
+        )].join(", ") || "React"
 
-const generated=`
+        const prompt = `Eres un experto en documentación técnica de software. Genera documentación estructurada en español para este sistema de gestión de proyectos llamado "Projecta".
 
+Datos reales del sistema:
+- Total de proyectos: ${projects.length}
+- Proyectos activos: ${projects.filter(p => p.status === "Active").length}
+- Proyectos: ${projects.map(p => `${p.name} (${p.tech}, responsable: ${p.manager})`).join(" | ") || "ninguno"}
+- Total de tareas: ${tasks.length}
+- Tareas de alta prioridad: ${tasks.filter(t => t.priority === "High").length}
+- Tareas completadas: ${tasks.filter(t => t.done).length}
+- Tecnologías usadas: ${tecnologias}
+
+Genera la documentación con exactamente estas secciones:
 Objetivo:
-Administrar productos y usuarios.
+[descripción del objetivo]
 
 Tecnologías:
-React, MySQL, GitHub
+[stack técnico real]
 
 Módulos:
-Usuarios, Inventario, Ventas
+Dashboard, Projects, Tasks, Kanban, Dependencies, Knowledge
 
 Descripción:
-El sistema permite gestionar procesos del proyecto y centralizar información técnica.
+[descripción funcional basada en los datos reales]
 
 Arquitectura:
-Frontend → API → Base de datos
+Frontend → API → Base de datos`
 
-`
+        try {
+            const response = await fetch("https://api.anthropic.com/v1/messages", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: "claude-sonnet-4-6",
+                    max_tokens: 1000,
+                    messages: [{ role: "user", content: prompt }]
+                })
+            })
+            const data = await response.json()
+            const texto = data.content?.map(c => c.text || "").join("") || "No se pudo generar la documentación."
+            setDocumentation(texto)
+        } catch {
+            setDocumentation("Error al conectar con la IA. Intenta de nuevo.")
+        } finally {
+            setLoading(false)
+        }
+    }
 
-setDocumentation(generated)
+    return (
+        <div className="p-10 bg-gray-100 min-h-screen">
+            <h1 className="text-4xl font-bold">Knowledge Center</h1>
+            <p className="text-gray-500 mb-8">Documentación y onboarding</p>
 
-}
+            <div className="bg-white p-6 rounded-2xl shadow-lg">
+                <h2 className="font-bold text-xl">Documentación IA</h2>
+                <p className="text-gray-400 text-sm mt-1 mb-4">
+                    Genera documentación basada en los proyectos y tareas reales del sistema.
+                </p>
 
-const technologies=[
-"React",
-"MySQL",
-"GitHub",
-"Spring Boot"
-]
+                <button
+                    onClick={generateDocumentation}
+                    disabled={loading}
+                    className={`px-5 py-3 rounded-xl text-white mt-2 ${loading ? "bg-gray-300 cursor-not-allowed" : "bg-[#264653] hover:bg-[#1a3340]"}`}
+                >
+                    {loading ? "Generando..." : "Generar documentación IA"}
+                </button>
 
-const modules=[
-"Usuarios",
-"Inventario",
-"Ventas",
-"Reportes"
-]
+                {documentation && (
+                    <div className="mt-5 bg-gray-100 p-5 rounded-xl whitespace-pre-line text-sm leading-relaxed">
+                        {documentation}
+                    </div>
+                )}
 
-const onboarding=[
-"Conocer proyecto",
-"Arquitectura",
-"Explorar módulos",
-"Levantar proyecto",
-"Primera tarea"
-]
-
-return(
-
-<div className="p-10 bg-gray-100 min-h-screen">
-
-<h1 className="text-4xl font-bold">
-
-Knowledge Center
-
-</h1>
-
-<p className="text-gray-500 mb-8">
-
-Documentación y onboarding
-
-</p>
-
-<div className="bg-white p-6 rounded-2xl shadow-lg">
-
-<h2 className="font-bold text-xl">
-
-Documentación IA
-
-</h2>
-
-<button
-onClick={generateDocumentation}
-className="bg-[#264653] text-white px-5 py-3 rounded-xl mt-4"
->
-
-Generar documentación IA
-
-</button>
-
-{
-documentation && (
-
-<div className="mt-5 bg-gray-100 p-5 rounded-xl whitespace-pre-line">
-
-{documentation}
-
-</div>
-
-)
-
-}
-
-</div>
-
-</div>
-
-)
-
+                {!documentation && !loading && (
+                    <p className="text-gray-400 text-sm mt-4">
+                        La documentación se generará con los datos reales de tus proyectos y tareas actuales.
+                    </p>
+                )}
+            </div>
+        </div>
+    )
 }
 
 export default Knowledge
