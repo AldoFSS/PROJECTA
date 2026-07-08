@@ -6,6 +6,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recha
 import StatCard from "../components/StatCard"
 import { FolderKanban, CheckCircle, Clock3, AlertTriangle } from "lucide-react"
 
+const GEMINI_KEY = import.meta.env.VITE_GEMINI_KEY
+
 function Dashboard() {
     const { tasks, projects, progress } = useProject()
     const [resumen, setResumen] = useState("")
@@ -28,6 +30,7 @@ function Dashboard() {
     const generarResumen = async () => {
         setLoadingResumen(true)
         setResumen("")
+
         const tareasAltas = tasks.filter(t => t.priority === "High" && !t.done).length
         const tareasSinProyecto = tasks.filter(t => !t.projectId).length
         const completadas = tasks.filter(t => t.done).length
@@ -42,24 +45,25 @@ function Dashboard() {
 - Tareas de alta prioridad pendientes: ${tareasAltas}
 - Tareas sin proyecto asignado: ${tareasSinProyecto}
 - Progreso general: ${progress}%
-- Proyectos activos: ${projects.filter(p => p.status === "Active").map(p => p.name).join(", ") || "ninguno"}
+- Proyectos: ${projects.filter(p => p.status === "Active").map(p => p.name).join(", ") || "ninguno"}
 Genera el resumen ejecutivo ahora.`
 
         try {
-            const response = await fetch("https://api.anthropic.com/v1/messages", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    model: "claude-sonnet-4-6",
-                    max_tokens: 1000,
-                    messages: [{ role: "user", content: prompt }]
-                })
-            })
+            const response = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                }
+            )
             const data = await response.json()
-            const texto = data.content?.map(c => c.text || "").join("") || "No se pudo generar el resumen."
+            const texto = data.candidates?.[0]?.content?.parts?.[0]?.text || "No se pudo generar el resumen."
             setResumen(texto)
         } catch {
-            setResumen("Error al conectar con la IA. Intenta de nuevo.")
+            setResumen("Error al conectar con Gemini. Verifica tu API key en el archivo .env")
         } finally {
             setLoadingResumen(false)
         }
@@ -81,7 +85,10 @@ Genera el resumen ejecutivo ahora.`
 
             <div className="bg-white rounded-2xl shadow-lg p-6 mt-8">
                 <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-xl font-bold">Resumen ejecutivo IA</h2>
+                    <div>
+                        <h2 className="text-xl font-bold">Resumen ejecutivo IA</h2>
+                        <p className="text-xs text-gray-400">Powered by Google Gemini</p>
+                    </div>
                     <button
                         onClick={generarResumen}
                         disabled={loadingResumen}
